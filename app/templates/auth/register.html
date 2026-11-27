@@ -25,7 +25,10 @@
         </label>
         <input type="text" id="access_code" name="access_code" class="form-control" placeholder="e.g. QP-XXXX-XXXX" style="font-family: monospace; letter-spacing: 0.08em; text-transform: uppercase;" required>
         <div class="form-text">
-          Access codes are sold for <strong>{{ economy.x_price|currency }}</strong>. Contact an authorized admin or vendor if you don't have one.
+          Access codes are sold for <strong>{{ economy.x_price|currency }}</strong>.
+          <a href="https://wa.me/2348029604794?text={{ 'Hello, I would like to purchase a QuestPlatform access code. Please share payment instructions.'|urlencode }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary" style="display: inline-flex; margin-top: 0.5rem; background: #075e54; color: #fff; border: none;">
+            💬 Request an access code on WhatsApp
+          </a>
         </div>
       </div>
 

@@ -66,7 +66,10 @@ class QuestPlatformTests(TestCase):
 
     def test_registration_and_login_pages_render(self):
         self.assertEqual(self.client.get('/').status_code, 200)
-        self.assertEqual(self.client.get('/register').status_code, 200)
+        register_response = self.client.get('/register')
+        self.assertEqual(register_response.status_code, 200)
+        self.assertContains(register_response, 'https://wa.me/?text=')
+        self.assertContains(register_response, 'Request an access code on WhatsApp')
         self.assertEqual(self.client.get('/login').status_code, 200)
 
     def test_user_and_admin_pages_render(self):
