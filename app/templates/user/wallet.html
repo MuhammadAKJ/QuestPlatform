@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load quest_tags %}
 
 {% block title %}Wallet & Cashout - QuestPlatform{% endblock %}
 
@@ -9,7 +10,7 @@
     <p style="font-size: 0.95rem;">Manage your earnings, check Friday payout qualification, and withdraw directly to your bank.</p>
   </div>
   <div style="display: flex; gap: 0.75rem;">
-    <a href="{{ url_for('main.profile') }}" class="btn btn-secondary">
+    <a href="{% url 'main:profile' %}" class="btn btn-secondary">
       ⚙️ Bank Payout Settings
     </a>
   </div>
@@ -21,7 +22,7 @@
     <div class="stat-icon emerald">💵</div>
     <div class="stat-content">
       <div class="stat-label">Available for Cashout</div>
-      <div class="stat-value" style="color: #34d399;">{{ current_user.wallet_balance|currency }}</div>
+      <div class="stat-value" style="color: #34d399;">{{ user.wallet_balance|currency }}</div>
       <div class="stat-sub">Ready for Friday withdrawal</div>
     </div>
   </div>
@@ -30,7 +31,7 @@
     <div class="stat-icon indigo">👥</div>
     <div class="stat-content">
       <div class="stat-label">Referral Earnings</div>
-      <div class="stat-value" style="color: #818cf8;">{{ current_user.referral_earnings|currency }}</div>
+      <div class="stat-value" style="color: #818cf8;">{{ user.referral_earnings|currency }}</div>
       <div class="stat-sub">2X Milestone: {{ economy.min_withdrawal|currency }}</div>
     </div>
   </div>
@@ -39,7 +40,7 @@
     <div class="stat-icon purple">💎</div>
     <div class="stat-content">
       <div class="stat-label">Lifetime Earned</div>
-      <div class="stat-value" style="color: #c084fc;">{{ current_user.total_earned|currency }}</div>
+      <div class="stat-value" style="color: #c084fc;">{{ user.total_earned|currency }}</div>
       <div class="stat-sub">All quests + referrals</div>
     </div>
   </div>
@@ -75,12 +76,12 @@
       <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.85rem 1rem; display: flex; align-items: center; justify-content: space-between;">
         <div>
           <div style="font-weight: 600; font-size: 0.9rem; color: #fff;">1. 2X Referral Milestone ({{ economy.min_withdrawal|currency }})</div>
-          <div style="font-size: 0.775rem; color: var(--text-muted);">Current referral earnings: {{ current_user.referral_earnings|currency }}</div>
+          <div style="font-size: 0.775rem; color: var(--text-muted);">Current referral earnings: {{ user.referral_earnings|currency }}</div>
         </div>
         {% if withdrawal_qualified %}
           <span class="badge badge-emerald">✓ Qualified</span>
         {% else %}
-          <span class="badge badge-rose">✕ Need {{ (economy.min_withdrawal - current_user.referral_earnings)|currency }}</span>
+          <span class="badge badge-rose">✕ Need {{ withdrawal_needed|currency }}</span>
         {% endif %}
       </div>
 
@@ -102,31 +103,31 @@
         <div>
           <div style="font-weight: 600; font-size: 0.9rem; color: #fff;">3. Bank Payout Details</div>
           <div style="font-size: 0.775rem; color: var(--text-muted);">
-            {% if current_user.has_payout_details %}
-              {{ current_user.bank_name }} • {{ current_user.account_number }} ({{ current_user.account_name }})
+            {% if user.has_payout_details %}
+              {{ user.bank_name }} • {{ user.account_number }} ({{ user.account_name }})
             {% else %}
               Not configured yet
             {% endif %}
           </div>
         </div>
-        {% if current_user.has_payout_details %}
+        {% if user.has_payout_details %}
           <span class="badge badge-emerald">✓ Configured</span>
         {% else %}
-          <a href="{{ url_for('main.profile') }}" class="btn btn-sm btn-outline-primary">Add Bank Info</a>
+          <a href="{% url 'main:profile' %}" class="btn btn-sm btn-outline-primary">Add Bank Info</a>
         {% endif %}
       </div>
     </div>
 
     <!-- Payout Form -->
     <div>
-      {% if not current_user.has_payout_details %}
+      {% if not user.has_payout_details %}
         <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: var(--radius-md); padding: 1.5rem; text-align: center;">
           <div style="font-size: 2rem; margin-bottom: 0.5rem;">🏦</div>
           <h4 style="color: #fbbf24; margin-bottom: 0.35rem;">Bank Profile Incomplete</h4>
           <p style="font-size: 0.875rem; color: #94a3b8; margin-bottom: 1rem;">
             Please enter your Bank Name, Account Number, and Account Name in your profile to enable cashouts.
           </p>
-          <a href="{{ url_for('main.profile') }}" class="btn btn-primary">Update Bank Details &rarr;</a>
+          <a href="{% url 'main:profile' %}" class="btn btn-primary">Update Bank Details &rarr;</a>
         </div>
       {% elif not withdrawal_qualified %}
         <div style="background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: var(--radius-md); padding: 1.5rem; text-align: center;">
@@ -135,7 +136,7 @@
           <p style="font-size: 0.875rem; color: #94a3b8; margin-bottom: 1rem;">
             Accumulate <strong>{{ economy.min_withdrawal|currency }}</strong> from referrals to unlock your cashouts.
           </p>
-          <a href="{{ url_for('main.referrals') }}" class="btn btn-primary">Go to Referral Hub &rarr;</a>
+          <a href="{% url 'main:referrals' %}" class="btn btn-primary">Go to Referral Hub &rarr;</a>
         </div>
       {% elif not can_withdraw_today %}
         <div style="background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.5rem; text-align: center;">
@@ -147,24 +148,24 @@
         </div>
       {% else %}
         <!-- Active Withdrawal Submission Form -->
-        <form method="POST" action="{{ url_for('main.wallet') }}">
-          {{ csrf_input }}
+        <form method="POST" action="{% url 'main:wallet' %}">
+          {% csrf_token %}
           <div class="form-group">
             <label class="form-label" for="amount">Withdrawal Amount</label>
             <div class="input-group">
               <span style="display: flex; align-items: center; padding: 0 1rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); border-right: none; border-radius: var(--radius-md) 0 0 var(--radius-md); font-weight: 700; color: #34d399;">
                 {{ economy.currency_symbol }}
               </span>
-              <input type="number" id="amount" name="amount" class="form-control" style="border-radius: 0 var(--radius-md) var(--radius-md) 0;" step="0.01" min="1" max="{{ current_user.wallet_balance }}" value="{{ current_user.wallet_balance }}" required>
+              <input type="number" id="amount" name="amount" class="form-control" style="border-radius: 0 var(--radius-md) var(--radius-md) 0;" step="0.01" min="1" max="{{ user.wallet_balance }}" value="{{ user.wallet_balance }}" required>
             </div>
-            <div class="form-text">Available balance: <strong>{{ current_user.wallet_balance|currency }}</strong></div>
+            <div class="form-text">Available balance: <strong>{{ user.wallet_balance|currency }}</strong></div>
           </div>
 
           <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: var(--radius-md); padding: 0.85rem; margin-bottom: 1.25rem; font-size: 0.825rem; color: #34d399;">
-            ✓ Payout will be sent to: <strong>{{ current_user.bank_name }}</strong> • {{ current_user.account_number }} ({{ current_user.account_name }})
+            ✓ Payout will be sent to: <strong>{{ user.bank_name }}</strong> • {{ user.account_number }} ({{ user.account_name }})
           </div>
 
-          <button type="submit" class="btn btn-emerald" style="width: 100%;" {% if current_user.wallet_balance <= 0 %}disabled{% endif %}>
+          <button type="submit" class="btn btn-emerald" style="width: 100%;" {% if user.wallet_balance <= 0 %}disabled{% endif %}>
             💰 Submit Friday Cashout Request
           </button>
         </form>
@@ -249,7 +250,7 @@
           <tr>
             <td>
               <span class="badge {% if 'referral' in tx.tx_type %}badge-indigo{% elif tx.tx_type == 'task_reward' %}badge-emerald{% elif tx.tx_type == 'withdrawal' %}badge-rose{% elif tx.tx_type == 'refund' %}badge-amber{% else %}badge-cyan{% endif %}">
-                {{ tx.tx_type|replace('_', ' ')|upper }}
+                {{ tx.tx_type|replace:'_: '|upper }}
               </span>
             </td>
             <td style="font-weight: 500; color: var(--text-primary);">

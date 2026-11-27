@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load quest_tags %}
 
 {% block title %}2-Tier Referral Hub - QuestPlatform{% endblock %}
 
@@ -10,7 +11,7 @@
     <p style="font-size: 0.95rem;">Build a recurring income network. Earn on your direct recruits and their downlines.</p>
   </div>
   <div class="badge badge-indigo" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
-    Your Code: <strong style="color: #fff; margin-left: 0.25rem;">{{ current_user.referral_code }}</strong>
+    Your Code: <strong style="color: #fff; margin-left: 0.25rem;">{{ user.referral_code }}</strong>
   </div>
 </div>
 
@@ -79,8 +80,8 @@
     <div class="form-group" style="margin-bottom: 0;">
       <label class="form-label">Your Referral Code</label>
       <div class="input-group">
-        <input type="text" id="share-code-box" class="form-control" value="{{ current_user.referral_code }}" readonly style="font-family: monospace; font-weight: 700; letter-spacing: 0.05em;">
-        <button class="btn btn-secondary" onclick="copyToClipboard('{{ current_user.referral_code }}', this)">
+        <input type="text" id="share-code-box" class="form-control" value="{{ user.referral_code }}" readonly style="font-family: monospace; font-weight: 700; letter-spacing: 0.05em;">
+        <button class="btn btn-secondary" onclick="copyToClipboard('{{ user.referral_code }}', this)">
           📋 Copy Code
         </button>
       </div>
@@ -96,7 +97,7 @@
     <a href="https://t.me/share/url?url={{ share_url|urlencode }}&text=Earn%20cash%20completing%20quests%20on%20QuestPlatform!" target="_blank" class="btn btn-secondary" style="background: #229ed9; color: #fff; border: none;">
       ✈️ Telegram Share
     </a>
-    <a href="https://twitter.com/intent/tweet?text=Join%20QuestPlatform%20and%20earn%20cash!%20Register%20with%20code:%20{{ current_user.referral_code }}&url={{ share_url|urlencode }}" target="_blank" class="btn btn-secondary" style="background: #1da1f2; color: #fff; border: none;">
+    <a href="https://twitter.com/intent/tweet?text=Join%20QuestPlatform%20and%20earn%20cash!%20Register%20with%20code:%20{{ user.referral_code }}&amp;url={{ share_url|urlencode }}" target="_blank" class="btn btn-secondary" style="background: #1da1f2; color: #fff; border: none;">
       🐦 X (Twitter)
     </a>
     <a href="https://www.facebook.com/sharer/sharer.php?u={{ share_url|urlencode }}" target="_blank" class="btn btn-secondary" style="background: #1877f2; color: #fff; border: none;">
@@ -124,7 +125,7 @@
         <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={{ share_url|urlencode }}" alt="Referral QR Code" style="display: block; width: 200px; height: 200px;" />
       </div>
       <div style="font-weight: 700; color: var(--text-primary); margin-top: 1rem; font-family: monospace;">
-        Code: {{ current_user.referral_code }}
+        Code: {{ user.referral_code }}
       </div>
     </div>
     <div class="modal-footer" style="justify-content: center;">
@@ -137,7 +138,7 @@
 <div class="card" style="margin-bottom: 2rem;">
   <div class="card-header">
     <h3 class="card-title">💰 Referral Commission History</h3>
-    <span class="badge badge-emerald">Total Earned: {{ current_user.referral_earnings|currency }}</span>
+    <span class="badge badge-emerald">Total Earned: {{ user.referral_earnings|currency }}</span>
   </div>
 
   {% if ref_transactions %}

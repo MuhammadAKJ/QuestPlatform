@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
+{% load quest_tags %}
 
 {% block title %}{{ task.title }} - QuestPlatform{% endblock %}
 
 {% block content %}
 <div style="margin-bottom: 1.5rem;">
-  <a href="{{ url_for('main.quests') }}" style="color: var(--text-muted); font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.35rem;">
+  <a href="{% url 'main:quests' %}" style="color: var(--text-muted); font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.35rem;">
     &larr; Back to Quests Catalog
   </a>
 </div>
@@ -18,7 +19,7 @@
         <div>
           <div style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem;">
             <span class="badge badge-indigo">{{ task.category }}</span>
-            <span style="font-size: 0.8rem; color: var(--text-muted);">Posted {{ task.created_at|datetimeformat('%b %d, %Y') }}</span>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Posted {{ task.created_at|datetimeformat:'%b %d, %Y' }}</span>
           </div>
           <h1 style="font-size: 1.65rem;">{{ task.title }}</h1>
         </div>
@@ -83,18 +84,18 @@
 
           <div style="margin-top: 0.75rem;">
             <div style="font-size: 0.775rem; color: var(--text-muted); margin-bottom: 0.35rem;">Submitted Screenshot:</div>
-            <img src="{{ url_for('static', filename='uploads/proofs/' + existing_sub.screenshot_path) }}" 
+            <img src="{{ MEDIA_URL }}proofs/{{ existing_sub.screenshot_path }}"
                  alt="Submitted proof" 
                  style="width: 100%; max-height: 180px; object-fit: cover; border-radius: var(--radius-sm); cursor: pointer; border: 1px solid var(--border-color);"
-                 onclick="openLightbox('{{ url_for('static', filename='uploads/proofs/' + existing_sub.screenshot_path) }}', 'Your Submitted Proof')" />
+                 onclick="openLightbox('{{ MEDIA_URL }}proofs/{{ existing_sub.screenshot_path }}', 'Your Submitted Proof')" />
             <div style="font-size: 0.75rem; color: var(--text-muted); text-align: center; margin-top: 0.25rem;">(Click image to enlarge)</div>
           </div>
         </div>
       {% endif %}
 
       {% if not existing_sub or existing_sub.status == 'rejected' %}
-        <form method="POST" action="{{ url_for('main.quest_detail', task_id=task.id) }}" enctype="multipart/form-data">
-          {{ csrf_input }}
+        <form method="POST" action="{% url 'main:quest_detail' task.id %}" enctype="multipart/form-data">
+          {% csrf_token %}
           
           <div class="form-group">
             <label class="form-label" for="screenshot-upload">

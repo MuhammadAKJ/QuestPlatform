@@ -39,7 +39,7 @@ ALLOWED_HOSTS=example.com,www.example.com
 CSRF_TRUSTED_ORIGINS=https://example.com,https://www.example.com
 ```
 
-SQLite is stored at `instance/quest_platform.db` by default. To use PostgreSQL, set `DATABASE_URL` to a PostgreSQL URL such as `postgresql://user:password@127.0.0.1:5432/questplatform`.
+SQLite is stored at `instance/quest_platform_django.db` by default. The previous `instance/quest_platform.db` file is left untouched. To use PostgreSQL, set `DATABASE_URL` to a PostgreSQL URL such as `postgresql://user:password@127.0.0.1:5432/questplatform`.
 
 Install and initialize the application from the project directory:
 
@@ -61,9 +61,9 @@ Run Gunicorn under systemd with an unprivileged service account and a protected 
 
 The application needs writable access to `instance/` when using SQLite and to `media/` for screenshot uploads. Back up both before upgrades. Do not expose Django's development server or SQLite database file to the public internet.
 
-## Existing Flask Database
+## Fresh Database
 
-The Flask-era `instance/quest_platform.db` is not migrated. Create a fresh Django database with `manage.py migrate`, then run `seed.py` with `INITIAL_ADMIN_PASSWORD` set. The former Cloudflare Worker, D1, and Vercel deployment files have been removed.
+The initial migration creates the Django schema, including the custom user model. Initialize a fresh database with `manage.py migrate`, then run `seed.py` with `INITIAL_ADMIN_PASSWORD` set.
 
 ## Tests
 

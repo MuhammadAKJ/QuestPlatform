@@ -1,3 +1,4 @@
+from django.contrib.auth import authenticate
 from django.test import TestCase
 
 from app.models import AccessCode, SystemSetting, Task, TaskSubmission, Transaction, User, Withdrawal
@@ -20,6 +21,15 @@ class QuestPlatformTests(TestCase):
             SystemSetting(key='currency_symbol', value='₦'),
             SystemSetting(key='allow_any_day_withdrawals', value='false'),
         ])
+
+    def test_django_superuser_and_model_backend(self):
+        superuser = User.objects.create_superuser(username='rootuser', password='password123')
+
+        self.assertTrue(superuser.is_staff)
+        self.assertTrue(superuser.is_superuser)
+        self.assertTrue(superuser.is_admin)
+        self.assertTrue(superuser.referral_code)
+        self.assertEqual(authenticate(username='rootuser', password='password123'), superuser)
 
     def test_two_tier_referral_economics(self):
         self.client.post('/register', data={

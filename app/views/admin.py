@@ -4,13 +4,14 @@ import json
 from datetime import datetime, timezone
 from functools import wraps
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Q, Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
-from app.helpers import flash, generate_unique_access_codes, get_system_economy
+from app.helpers import generate_unique_access_codes, get_system_economy
 from app.models import AccessCode, SystemSetting, Task, TaskSubmission, Transaction, User, Withdrawal
 
 
@@ -19,7 +20,7 @@ def admin_required(view):
     @login_required
     def wrapped(request, *args, **kwargs):
         if not request.user.is_admin:
-            flash(request, 'Admin privilege required to access this area.', 'danger')
+            messages.error(request, 'Admin privilege required to access this area.')
             return redirect('main:dashboard')
         return view(request, *args, **kwargs)
     return wrapped
@@ -78,7 +79,7 @@ def codes(request):
         try:
             count = int(request.POST.get('count', 10))
             if not 1 <= count <= 1000:
-                flash(request, 'Please generate between 1 and 1,000 codes per batch.', 'danger')
+                messages.error(request, 'Please generate between 1 and 1,000 codes per batch.')
                 return redirect('admin:codes')
         except (ValueError, TypeError):
             count = 10
@@ -86,7 +87,7 @@ def codes(request):
         batch_id = f"BATCH-{datetime.now(timezone.utc):%Y%m%d%H%M%S}"
         new_codes = generate_unique_access_codes(count, prefix, batch_id, request.user.pk)
         AccessCode.objects.bulk_create(new_codes)
-        flash(request, f'Successfully generated {count} access codes (Batch ID: {batch_id})! You can download them below.', 'success')
+        messages.success(request, f'Successfully generated {count} access codes (Batch ID: {batch_id})! You can download them below.')
         return redirect(f'/admin/codes?batch_id={batch_id}')
 
     filter_status = request.GET.get('status', 'all')
@@ -161,7 +162,7 @@ def approve_submission(request, submission_id):
     if submission.status == 'approved':
         if _json_request(request):
             return JsonResponse({'success': False, 'message': 'Already approved'}, status=400)
-        flash(request, 'This submission is already approved.', 'info')
+        messages.info(request, 'This submission is already approved.')
         return redirect('admin:reviews')
     economy = get_system_economy()
     reward = submission.task.reward_amount if submission.task.reward_amount is not None else economy['task_reward']
@@ -185,7 +186,7 @@ def approve_submission(request, submission_id):
     message = f"Approved! {economy['currency_symbol']}{reward:,.2f} credited to @{user.username}."
     if _json_request(request):
         return JsonResponse({'success': True, 'message': message, 'reward': reward, 'submission_id': submission.pk})
-    flash(request, f'Submission #{submission.pk} approved! {economy["currency_symbol"]}{reward:,.2f} credited to @{user.username}.', 'success')
+    messages.success(request, f'Submission #{submission.pk} approved! {economy["currency_symbol"]}{reward:,.2f} credited to @{user.username}.')
     return redirect('admin:reviews')
 
 
@@ -200,7 +201,7 @@ def reject_submission(request, submission_id):
     submission.save(update_fields=['status', 'rejection_reason', 'reviewed_by', 'reviewed_at'])
     if _json_request(request):
         return JsonResponse({'success': True, 'message': f'Submission #{submission.pk} rejected.', 'submission_id': submission.pk, 'reason': reason})
-    flash(request, f'Submission #{submission.pk} rejected with reason: "{reason}".', 'warning')
+    messages.warning(request, f'Submission #{submission.pk} rejected with reason: "{reason}".')
     return redirect('admin:reviews')
 
 
@@ -214,14 +215,14 @@ def tasks(request):
         instructions = request.POST.get('instructions', '').strip()
         reward_str = request.POST.get('reward_amount', '').strip()
         if not title or not target_url or not instructions:
-            flash(request, 'Title, target link URL, and instructions are required.', 'danger')
+            messages.error(request, 'Title, target link URL, and instructions are required.')
         else:
             try:
                 reward = float(reward_str) if reward_str else None
                 Task.objects.create(title=title, category=category, url=target_url, instructions=instructions, reward_amount=reward, is_active=True)
-                flash(request, f'Task "{title}" created successfully!', 'success')
+                messages.success(request, f'Task "{title}" created successfully!')
             except ValueError:
-                flash(request, 'Reward must be a valid number.', 'danger')
+                messages.error(request, 'Reward must be a valid number.')
         return redirect('admin:tasks')
     return render(request, 'admin/tasks.html', {'tasks': Task.objects.order_by('-created_at'), 'economy': economy})
 
@@ -231,7 +232,7 @@ def toggle_task(request, task_id):
     task = get_object_or_404(Task, pk=task_id)
     task.is_active = not task.is_active
     task.save(update_fields=['is_active'])
-    flash(request, f'Task "{task.title}" has been {"activated" if task.is_active else "paused"}.', 'info')
+    messages.info(request, f'Task "{task.title}" has been {"activated" if task.is_active else "paused"}.')
     return redirect('admin:tasks')
 
 
@@ -240,7 +241,7 @@ def delete_task(request, task_id):
     task = get_object_or_404(Task, pk=task_id)
     title = task.title
     task.delete()
-    flash(request, f'Task "{title}" deleted successfully.', 'info')
+    messages.info(request, f'Task "{title}" deleted successfully.')
     return redirect('admin:tasks')
 
 
@@ -264,13 +265,13 @@ def withdrawals(request):
 def pay_withdrawal(request, withdrawal_id):
     withdrawal = get_object_or_404(Withdrawal.objects.select_related('user'), pk=withdrawal_id)
     if withdrawal.status == 'paid':
-        flash(request, 'Withdrawal is already marked as paid.', 'info')
+        messages.info(request, 'Withdrawal is already marked as paid.')
         return redirect('admin:withdrawals')
     withdrawal.status = 'paid'
     withdrawal.admin_notes = request.POST.get('notes', '').strip()
     withdrawal.processed_at = datetime.now(timezone.utc)
     withdrawal.save(update_fields=['status', 'admin_notes', 'processed_at'])
-    flash(request, f'Withdrawal #{withdrawal.pk} marked as PAID for @{withdrawal.user.username} ({withdrawal.bank_name} - {withdrawal.account_number}).', 'success')
+    messages.success(request, f'Withdrawal #{withdrawal.pk} marked as PAID for @{withdrawal.user.username} ({withdrawal.bank_name} - {withdrawal.account_number}).')
     return redirect('admin:withdrawals')
 
 
@@ -279,7 +280,7 @@ def reject_withdrawal(request, withdrawal_id):
     with transaction.atomic():
         withdrawal = get_object_or_404(Withdrawal.objects.select_for_update().select_related('user'), pk=withdrawal_id)
         if withdrawal.status != 'pending':
-            flash(request, 'Only pending withdrawals can be rejected and refunded.', 'warning')
+            messages.warning(request, 'Only pending withdrawals can be rejected and refunded.')
             return redirect('admin:withdrawals')
         reason = request.POST.get('reason', 'Invalid bank details or fraud check').strip()
         user = User.objects.select_for_update().get(pk=withdrawal.user_id)
@@ -295,7 +296,7 @@ def reject_withdrawal(request, withdrawal_id):
             reference_id=f'REFUND-{withdrawal.pk}',
         )
     symbol = SystemSetting.get('currency_symbol', '₦')
-    flash(request, f"Withdrawal #{withdrawal.pk} rejected and {symbol}{withdrawal.amount:,.2f} refunded back to @{user.username}'s wallet.", 'warning')
+    messages.warning(request, f"Withdrawal #{withdrawal.pk} rejected and {symbol}{withdrawal.amount:,.2f} refunded back to @{user.username}'s wallet.")
     return redirect('admin:withdrawals')
 
 
@@ -328,11 +329,11 @@ def users(request):
 def toggle_user_status(request, user_id):
     user = get_object_or_404(User, pk=user_id)
     if user.pk == request.user.pk:
-        flash(request, 'You cannot deactivate your own admin account.', 'danger')
+        messages.error(request, 'You cannot deactivate your own admin account.')
         return redirect('admin:users')
     user.is_active = not user.is_active
     user.save(update_fields=['is_active'])
-    flash(request, f'User @{user.username} has been {"activated" if user.is_active else "deactivated"}.', 'info')
+    messages.info(request, f'User @{user.username} has been {"activated" if user.is_active else "deactivated"}.')
     return redirect('admin:users')
 
 
@@ -348,7 +349,7 @@ def settings_view(request):
         try:
             float(x_price)
         except ValueError:
-            flash(request, 'Access Code Price ($X) must be a valid number.', 'danger')
+            messages.error(request, 'Access Code Price ($X) must be a valid number.')
             return redirect('admin:settings')
         SystemSetting.set('access_code_price', x_price, 'Base access code price X')
         SystemSetting.set('currency_symbol', currency_symbol, 'Platform currency symbol')
@@ -356,6 +357,6 @@ def settings_view(request):
         SystemSetting.set('allow_any_day_withdrawals', allow_any_day, 'Unlock withdrawals on any day')
         SystemSetting.set('google_ads_enabled', ads_enabled, 'Toggle Google Ads')
         SystemSetting.set('google_ads_client_id', ads_client_id, 'Google AdSense Publisher ID')
-        flash(request, 'Platform economy and settings updated successfully!', 'success')
+        messages.success(request, 'Platform economy and settings updated successfully!')
         return redirect('admin:settings')
     return render(request, 'admin/settings.html', {'economy': get_system_economy()})

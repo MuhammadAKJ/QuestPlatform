@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load quest_tags %}
 
 {% block title %}QuestPlatform - Complete Tasks, Refer Friends & Earn Rewards{% endblock %}
 
@@ -19,10 +20,10 @@
   </p>
 
   <div style="display: flex; align-items: center; justify-content: center; gap: 1rem; flex-wrap: wrap;">
-    <a href="{{ url_for('auth.register') }}" class="btn btn-lg btn-primary">
+    <a href="{% url 'auth:register' %}" class="btn btn-lg btn-primary">
       ⚔️ Get Started with Access Code
     </a>
-    <a href="{{ url_for('main.rules') }}" class="btn btn-lg btn-secondary">
+    <a href="{% url 'main:rules' %}" class="btn btn-lg btn-secondary">
       📖 View How It Works
     </a>
   </div>
@@ -69,7 +70,7 @@
 <div class="card" style="margin: 3rem 0; background: linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.9) 100%); border-color: var(--border-glow);">
   <div class="grid grid-cols-4" style="text-align: center;">
     <div>
-      <div style="font-size: 2.2rem; font-weight: 800; color: #818cf8; font-family: var(--font-display);">{{ total_users_count + 120 }}+</div>
+          <div style="font-size: 2.2rem; font-weight: 800; color: #818cf8; font-family: var(--font-display);">{{ display_users_count }}+</div>
       <div style="font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; font-weight: 600;">Active Questers</div>
     </div>
     <div>
@@ -95,7 +96,7 @@
       <h3 class="card-title">🏆 Top Platform Earners</h3>
       <p class="card-subtitle">Highest referral commissions on QuestPlatform</p>
     </div>
-    <a href="{{ url_for('main.leaderboard') }}" class="btn btn-sm btn-outline-primary">View Full Leaderboard &rarr;</a>
+    <a href="{% url 'main:leaderboard' %}" class="btn btn-sm btn-outline-primary">View Full Leaderboard &rarr;</a>
   </div>
 
   <div class="table-responsive">
@@ -112,14 +113,14 @@
         {% for leader in top_referrers %}
         <tr>
           <td>
-            {% if loop.index == 1 %}
+            {% if forloop.counter == 1 %}
               <span class="badge badge-amber" style="font-size: 0.8rem;">🥇 #1</span>
-            {% elif loop.index == 2 %}
+            {% elif forloop.counter == 2 %}
               <span class="badge" style="background: rgba(255,255,255,0.15); color: #fff;">🥈 #2</span>
-            {% elif loop.index == 3 %}
+            {% elif forloop.counter == 3 %}
               <span class="badge badge-indigo">🥉 #3</span>
             {% else %}
-              <span style="font-weight: 700; color: var(--text-muted);">#{{ loop.index }}</span>
+              <span style="font-weight: 700; color: var(--text-muted);">#{{ forloop.counter }}</span>
             {% endif %}
           </td>
           <td style="font-weight: 600; color: var(--text-primary);">
@@ -145,7 +146,7 @@
   <p style="max-width: 540px; margin: 0 auto 1.5rem; font-size: 1rem;">
     Grab an access code, activate your account in under 30 seconds, and start collecting rewards today.
   </p>
-  <a href="{{ url_for('auth.register') }}" class="btn btn-lg btn-emerald">
+  <a href="{% url 'auth:register' %}" class="btn btn-lg btn-emerald">
     Join QuestPlatform Now &rarr;
   </a>
 </div>

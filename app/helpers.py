@@ -4,22 +4,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from django.conf import settings
-from django.contrib import messages
 from PIL import Image
 
 from app.models import AccessCode, SystemSetting, User
-
-
-def flash(request, message, category='info'):
-    """Add a Django message, mapping Flask-style category names."""
-    levels = {
-        'success': messages.SUCCESS,
-        'warning': messages.WARNING,
-        'danger': messages.ERROR,
-        'error': messages.ERROR,
-        'info': messages.INFO,
-    }
-    messages.add_message(request, levels.get(category, messages.INFO), message, extra_tags=category)
 
 
 def get_system_economy():

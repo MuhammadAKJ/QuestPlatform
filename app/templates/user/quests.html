@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load quest_tags %}
 
 {% block title %}Quests & Tasks - QuestPlatform{% endblock %}
 
@@ -15,11 +16,11 @@
 
 <!-- Category Filters -->
 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 2rem;">
-  <a href="{{ url_for('main.quests') }}" class="btn btn-sm {% if not selected_category %}btn-primary{% else %}btn-secondary{% endif %}">
+  <a href="{% url 'main:quests' %}" class="btn btn-sm {% if not selected_category %}btn-primary{% else %}btn-secondary{% endif %}">
     All Quests
   </a>
   {% for cat in categories %}
-    <a href="{{ url_for('main.quests', category=cat) }}" class="btn btn-sm {% if selected_category == cat %}btn-primary{% else %}btn-secondary{% endif %}">
+    <a href="{% url 'main:quests' %}?category={{ cat|urlencode }}" class="btn btn-sm {% if selected_category == cat %}btn-primary{% else %}btn-secondary{% endif %}">
       {{ cat }}
     </a>
   {% endfor %}
@@ -29,13 +30,13 @@
 {% if tasks %}
   <div class="grid grid-cols-3" style="gap: 1.5rem; margin-bottom: 2rem;">
     {% for task in tasks %}
-      {% set sub = user_submissions.get(task.id) %}
+      {% with user_submissions|get_item:task.id as sub %}
       <div class="card card-hoverable" style="display: flex; flex-direction: column; justify-content: space-between;">
         <div>
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
             <span class="badge badge-indigo">{{ task.category }}</span>
             <span style="font-weight: 800; color: #34d399; font-size: 1.1rem; font-family: var(--font-display);">
-              {{ (task.reward_amount if task.reward_amount is not none else economy.task_reward)|currency }}
+              {{ task.reward_amount|default_if_none:economy.task_reward|currency }}
             </span>
           </div>
 
@@ -61,11 +62,12 @@
             {% endif %}
           </div>
 
-          <a href="{{ url_for('main.quest_detail', task_id=task.id) }}" class="btn btn-sm {% if sub and sub.status == 'approved' %}btn-secondary{% else %}btn-primary{% endif %}">
+          <a href="{% url 'main:quest_detail' task.id %}" class="btn btn-sm {% if sub and sub.status == 'approved' %}btn-secondary{% else %}btn-primary{% endif %}">
             {% if sub and sub.status == 'approved' %}View Details{% elif sub and sub.status == 'pending' %}View Proof{% elif sub and sub.status == 'rejected' %}Re-submit{% else %}Start Quest &rarr;{% endif %}
           </a>
         </div>
       </div>
+      {% endwith %}
     {% endfor %}
   </div>
 {% else %}

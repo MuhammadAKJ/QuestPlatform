@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load quest_tags %}
 
 {% block title %}Create Account - QuestPlatform{% endblock %}
 
@@ -11,8 +12,8 @@
       <p style="font-size: 0.9rem;">Activate your membership with an official Access Code.</p>
     </div>
 
-    <form method="POST" action="{{ url_for('auth.register') }}">
-      {{ csrf_input }}
+    <form method="POST" action="{% url 'auth:register' %}">
+      {% csrf_token %}
       <div class="form-group">
         <label class="form-label" for="username">Choose Username</label>
         <input type="text" id="username" name="username" class="form-control" placeholder="Letters & numbers only" required autofocus>
@@ -32,7 +33,7 @@
         <label class="form-label" for="referral_code">
           Referral Sponsor Code <span style="color: var(--text-muted); font-size: 0.8rem;">(Optional)</span>
         </label>
-        <input type="text" id="referral_code" name="referral_code" value="{{ ref_code or '' }}" class="form-control" placeholder="e.g. QUEST-8AF2" style="font-family: monospace; text-transform: uppercase;">
+        <input type="text" id="referral_code" name="referral_code" value="{{ ref_code|default:'' }}" class="form-control" placeholder="e.g. QUEST-8AF2" style="font-family: monospace; text-transform: uppercase;">
         <div class="form-text">
           If someone invited you, enter their referral code to credit their 2-tier commission.
         </div>
@@ -65,7 +66,7 @@
 
     <div style="text-align: center; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-color); font-size: 0.875rem;">
       Already have an account? 
-      <a href="{{ url_for('auth.login') }}" style="color: #a5b4fc; font-weight: 600;">Sign In</a>
+      <a href="{% url 'auth:login' %}" style="color: #a5b4fc; font-weight: 600;">Sign In</a>
     </div>
   </div>
 

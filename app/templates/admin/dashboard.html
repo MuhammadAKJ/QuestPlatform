@@ -1,4 +1,5 @@
 {% extends 'admin/base_admin.html' %}
+{% load quest_tags %}
 
 {% block title %}Admin Analytics & KPIs - QuestPlatform{% endblock %}
 
@@ -9,10 +10,10 @@
     <p style="font-size: 0.95rem;">Real-time platform metrics, revenue tracking, and operational queues.</p>
   </div>
   <div style="display: flex; gap: 0.75rem;">
-    <a href="{{ url_for('admin.reviews') }}" class="btn btn-emerald">
+    <a href="{% url 'admin:reviews' %}" class="btn btn-emerald">
       📝 Review Queue ({{ pending_submissions_count }})
     </a>
-    <a href="{{ url_for('admin.codes') }}" class="btn btn-primary">
+    <a href="{% url 'admin:codes' %}" class="btn btn-primary">
       🔑 Generate Codes
     </a>
   </div>
@@ -75,7 +76,7 @@
     <p style="font-size: 0.875rem; color: #94a3b8; margin-bottom: 1.25rem;">
       User screenshots waiting for verification and reward credit.
     </p>
-    <a href="{{ url_for('admin.reviews') }}" class="btn btn-primary" style="width: 100%;">
+    <a href="{% url 'admin:reviews' %}" class="btn btn-primary" style="width: 100%;">
       Open Fast-Approval Center &rarr;
     </a>
   </div>
@@ -94,7 +95,7 @@
     <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 1.25rem;">
       Total pending bank transfer payouts for this cycle.
     </p>
-    <a href="{{ url_for('admin.withdrawals') }}" class="btn btn-emerald" style="width: 100%;">
+    <a href="{% url 'admin:withdrawals' %}" class="btn btn-emerald" style="width: 100%;">
       Manage Payouts & Export &rarr;
     </a>
   </div>
@@ -111,7 +112,7 @@
     <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 1.25rem;">
       {{ used_codes_count }} codes used by registered members.
     </p>
-    <a href="{{ url_for('admin.codes') }}" class="btn btn-secondary" style="width: 100%;">
+    <a href="{% url 'admin:codes' %}" class="btn btn-secondary" style="width: 100%;">
       Generate & Export Codes &rarr;
     </a>
   </div>
@@ -125,7 +126,7 @@
       <h3 class="card-title">⚡ Quick Task Review Snippet</h3>
       <p class="card-subtitle">Earliest pending submissions awaiting review</p>
     </div>
-    <a href="{{ url_for('admin.reviews') }}" class="btn btn-sm btn-outline-primary">Open Full Review Queue &rarr;</a>
+    <a href="{% url 'admin:reviews' %}" class="btn btn-sm btn-outline-primary">Open Full Review Queue &rarr;</a>
   </div>
 
   {% if recent_pending_submissions %}
@@ -148,20 +149,20 @@
             </td>
             <td>
               <div style="font-weight: 600; color: var(--text-primary);">{{ sub.task.title }}</div>
-              <div style="font-size: 0.775rem; color: #34d399;">+{{ (sub.task.reward_amount if sub.task.reward_amount is not none else economy.task_reward)|currency }}</div>
+              <div style="font-size: 0.775rem; color: #34d399;">+{{ sub.task.reward_amount|default_if_none:economy.task_reward|currency }}</div>
             </td>
             <td>
-              <img src="{{ url_for('static', filename='uploads/proofs/' + sub.screenshot_path) }}" 
+              <img src="{{ MEDIA_URL }}proofs/{{ sub.screenshot_path }}"
                    alt="Proof" 
                    style="width: 48px; height: 48px; object-fit: cover; border-radius: 6px; cursor: pointer; border: 1px solid var(--border-color);"
-                   onclick="openLightbox('{{ url_for('static', filename='uploads/proofs/' + sub.screenshot_path) }}', 'Submission proof by @{{ sub.user.username }}')" />
+                   onclick="openLightbox('{{ MEDIA_URL }}proofs/{{ sub.screenshot_path }}', 'Submission proof by @{{ sub.user.username }}')" />
             </td>
             <td style="font-size: 0.8rem;">
-              {{ sub.created_at|datetimeformat('%b %d, %I:%M %p') }}
+              {{ sub.created_at|datetimeformat:'%b %d, %I:%M %p' }}
             </td>
             <td>
-              <form method="POST" action="{{ url_for('admin.approve_submission', submission_id=sub.id) }}" style="display: inline;">
-                {{ csrf_input }}
+              <form method="POST" action="{% url 'admin:approve_submission' sub.id %}" style="display: inline;">
+                {% csrf_token %}
                 <button type="submit" class="btn btn-sm btn-emerald">✓ Approve</button>
               </form>
             </td>

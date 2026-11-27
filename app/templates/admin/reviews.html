@@ -1,4 +1,5 @@
 {% extends 'admin/base_admin.html' %}
+{% load quest_tags %}
 
 {% block title %}Seamless Review Queue - QuestPlatform Admin{% endblock %}
 
@@ -9,13 +10,13 @@
     <p style="font-size: 0.95rem;">Seamlessly inspect proof screenshots, approve rewards with 1-click, or reject with preset reasons.</p>
   </div>
   <div style="display: flex; gap: 0.5rem;">
-    <a href="{{ url_for('admin.reviews', status='pending') }}" class="btn btn-sm {% if filter_status == 'pending' %}btn-primary{% else %}btn-secondary{% endif %}">
+    <a href="{% url 'admin:reviews' %}?status=pending" class="btn btn-sm {% if filter_status == 'pending' %}btn-primary{% else %}btn-secondary{% endif %}">
       ⏳ Pending ({{ pending_count }})
     </a>
-    <a href="{{ url_for('admin.reviews', status='approved') }}" class="btn btn-sm {% if filter_status == 'approved' %}btn-primary{% else %}btn-secondary{% endif %}">
+    <a href="{% url 'admin:reviews' %}?status=approved" class="btn btn-sm {% if filter_status == 'approved' %}btn-primary{% else %}btn-secondary{% endif %}">
       ✓ Approved
     </a>
-    <a href="{{ url_for('admin.reviews', status='rejected') }}" class="btn btn-sm {% if filter_status == 'rejected' %}btn-primary{% else %}btn-secondary{% endif %}">
+    <a href="{% url 'admin:reviews' %}?status=rejected" class="btn btn-sm {% if filter_status == 'rejected' %}btn-primary{% else %}btn-secondary{% endif %}">
       ✕ Rejected
     </a>
   </div>
@@ -31,8 +32,8 @@
           <!-- Screenshot Thumbnail Preview -->
           <div style="flex-shrink: 0; text-align: center;">
             <div style="position: relative; width: 140px; height: 140px; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-color); cursor: pointer; background: #000;"
-                 onclick="openLightbox('{{ url_for('static', filename='uploads/proofs/' + sub.screenshot_path) }}', 'Proof from @{{ sub.user.username }} for &quot;{{ sub.task.title }}&quot;')">
-              <img src="{{ url_for('static', filename='uploads/proofs/' + sub.screenshot_path) }}" 
+                  onclick="openLightbox('{{ MEDIA_URL }}proofs/{{ sub.screenshot_path }}', 'Proof from @{{ sub.user.username }} for &quot;{{ sub.task.title }}&quot;')">
+                <img src="{{ MEDIA_URL }}proofs/{{ sub.screenshot_path }}"
                    alt="Proof" 
                    style="width: 100%; height: 100%; object-fit: cover;" />
               <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s;"
@@ -61,7 +62,7 @@
             {% endif %}
 
             <div style="display: flex; align-items: center; gap: 1rem; font-size: 0.85rem;">
-              <div>Reward: <strong style="color: #34d399;">{{ (sub.task.reward_amount if sub.task.reward_amount is not none else economy.task_reward)|currency }}</strong></div>
+              <div>Reward: <strong style="color: #34d399;">{{ sub.task.reward_amount|default_if_none:economy.task_reward|currency }}</strong></div>
               <div>Target URL: <a href="{{ sub.task.url }}" target="_blank" rel="noopener noreferrer" style="color: #818cf8;">Open Link &rarr;</a></div>
             </div>
 
@@ -87,14 +88,14 @@
                 ✓ Approved (+{{ sub.reward_paid|currency }})
               </span>
               <div style="font-size: 0.75rem; color: var(--text-muted); text-align: center;">
-                {{ sub.reviewed_at|datetimeformat('%b %d, %I:%M %p') }}
+                {{ sub.reviewed_at|datetimeformat:'%b %d, %I:%M %p' }}
               </div>
             {% else %}
               <span class="badge badge-rose" style="padding: 0.5rem; justify-content: center;">
                 ✕ Rejected
               </span>
               <div style="font-size: 0.75rem; color: var(--text-muted); text-align: center;">
-                {{ sub.reviewed_at|datetimeformat('%b %d, %I:%M %p') }}
+                {{ sub.reviewed_at|datetimeformat:'%b %d, %I:%M %p' }}
               </div>
             {% endif %}
           </div>
@@ -108,7 +109,7 @@
     <div style="font-size: 3rem; margin-bottom: 0.75rem;">🎉</div>
     <h3 style="font-size: 1.4rem; margin-bottom: 0.35rem;">Review Queue is Empty</h3>
     <p style="color: var(--text-muted); font-size: 0.95rem;">
-      No submissions found under status: <strong>{{ filter_status|capitalize }}</strong>.
+      No submissions found under status: <strong>{{ filter_status|title }}</strong>.
     </p>
   </div>
 {% endif %}

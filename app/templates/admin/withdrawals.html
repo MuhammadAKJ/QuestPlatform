@@ -1,4 +1,5 @@
 {% extends 'admin/base_admin.html' %}
+{% load quest_tags %}
 
 {% block title %}Friday Payouts Management - QuestPlatform Admin{% endblock %}
 
@@ -9,10 +10,10 @@
     <p style="font-size: 0.95rem;">Review, execute, and export bank transfer payouts for qualified members.</p>
   </div>
   <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-    <a href="{{ url_for('admin.export_withdrawals_csv', pending_only='true') }}" class="btn btn-emerald">
+    <a href="{% url 'admin:export_withdrawals_csv' %}?pending_only=true" class="btn btn-emerald">
       📥 Export Pending Payouts CSV
     </a>
-    <a href="{{ url_for('admin.export_withdrawals_csv', pending_only='false') }}" class="btn btn-secondary">
+    <a href="{% url 'admin:export_withdrawals_csv' %}?pending_only=false" class="btn btn-secondary">
       📑 Export All History CSV
     </a>
   </div>
@@ -20,13 +21,13 @@
 
 <!-- Status Filters -->
 <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
-  <a href="{{ url_for('admin.withdrawals', status='pending') }}" class="btn btn-sm {% if filter_status == 'pending' %}btn-primary{% else %}btn-secondary{% endif %}">
+  <a href="{% url 'admin:withdrawals' %}?status=pending" class="btn btn-sm {% if filter_status == 'pending' %}btn-primary{% else %}btn-secondary{% endif %}">
     ⏳ Pending Payouts ({{ pending_count }})
   </a>
-  <a href="{{ url_for('admin.withdrawals', status='paid') }}" class="btn btn-sm {% if filter_status == 'paid' %}btn-primary{% else %}btn-secondary{% endif %}">
+  <a href="{% url 'admin:withdrawals' %}?status=paid" class="btn btn-sm {% if filter_status == 'paid' %}btn-primary{% else %}btn-secondary{% endif %}">
     ✓ Completed (Paid)
   </a>
-  <a href="{{ url_for('admin.withdrawals', status='rejected') }}" class="btn btn-sm {% if filter_status == 'rejected' %}btn-primary{% else %}btn-secondary{% endif %}">
+  <a href="{% url 'admin:withdrawals' %}?status=rejected" class="btn btn-sm {% if filter_status == 'rejected' %}btn-primary{% else %}btn-secondary{% endif %}">
     ✕ Rejected
   </a>
 </div>
@@ -89,16 +90,16 @@
               {% if w.status == 'pending' %}
                 <div style="display: flex; gap: 0.35rem;">
                   <!-- Mark Paid Form -->
-                  <form method="POST" action="{{ url_for('admin.pay_withdrawal', withdrawal_id=w.id) }}" onsubmit="return confirm('Confirm marking payout #W-{{ w.id }} as PAID?');">
-                    {{ csrf_input }}
+                  <form method="POST" action="{% url 'admin:pay_withdrawal' w.id %}" onsubmit="return confirm('Confirm marking payout #W-{{ w.id }} as PAID?');">
+                    {% csrf_token %}
                     <button type="submit" class="btn btn-sm btn-emerald" title="Mark as Paid">
                       ✓ Mark Paid
                     </button>
                   </form>
 
                   <!-- Reject Form -->
-                  <form method="POST" action="{{ url_for('admin.reject_withdrawal', withdrawal_id=w.id) }}" onsubmit="return confirm('Reject and refund {{ w.amount|currency }} back to @{{ w.user.username }}\'s wallet?');">
-                    {{ csrf_input }}
+                  <form method="POST" action="{% url 'admin:reject_withdrawal' w.id %}" onsubmit="return confirm('Reject and refund {{ w.amount|currency }} back to @{{ w.user.username }}\'s wallet?');">
+                    {% csrf_token %}
                     <input type="hidden" name="reason" value="Invalid account details or failed transfer">
                     <button type="submit" class="btn btn-sm btn-danger" title="Reject & Refund">
                       ✕ Reject & Refund

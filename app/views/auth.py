@@ -1,11 +1,12 @@
 from datetime import datetime, timezone
 
 from django.contrib.auth import authenticate, login, logout
+from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from app.helpers import flash, generate_referral_code, get_system_economy
+from app.helpers import generate_referral_code, get_system_economy
 from app.models import AccessCode, Transaction, User
 
 
@@ -22,8 +23,8 @@ def register(request):
         referral_code_str = request.POST.get('referral_code', '').strip().upper()
         ref_code = referral_code_str or ref_param
 
-        def invalid(message, category='danger'):
-            flash(request, message, category)
+        def invalid(message):
+            messages.error(request, message)
             return render(request, 'auth/register.html', {'ref_code': ref_code})
 
         if not username or not password or not access_code_str:
@@ -46,7 +47,7 @@ def register(request):
 
             sponsor = User.objects.filter(referral_code=referral_code_str).first() if referral_code_str else None
             if referral_code_str and not sponsor:
-                flash(request, f'Referral code "{referral_code_str}" was not found. Proceeding without a referrer.', 'warning')
+                messages.warning(request, f'Referral code "{referral_code_str}" was not found. Proceeding without a referrer.')
 
             user = User(username=username, referral_code=generate_referral_code(username), referred_by=sponsor)
             user.set_password(password)
@@ -85,8 +86,8 @@ def register(request):
                         reference_id=str(user.pk),
                     )
 
-        login(request, user, backend='app.auth_backend.UserBackend')
-        flash(request, f'Welcome aboard, @{user.username}! Your account has been activated.', 'success')
+        login(request, user)
+        messages.success(request, f'Welcome aboard, @{user.username}! Your account has been activated.')
         return redirect('main:dashboard')
 
     return render(request, 'auth/register.html', {'ref_code': ref_param})
@@ -101,17 +102,17 @@ def login_view(request):
         user = authenticate(request, username=username, password=password)
         if user:
             login(request, user)
-            flash(request, f'Welcome back, @{user.username}!', 'success')
+            messages.success(request, f'Welcome back, @{user.username}!')
             next_page = request.GET.get('next')
             if next_page and url_has_allowed_host_and_scheme(next_page, {request.get_host()}):
                 return redirect(next_page)
             return redirect('admin:dashboard' if user.is_admin else 'main:dashboard')
-        flash(request, 'Invalid username or password. Please try again.', 'danger')
+        messages.error(request, 'Invalid username or password. Please try again.')
     return render(request, 'auth/login.html')
 
 
 def logout_view(request):
     if request.user.is_authenticated:
         logout(request)
-        flash(request, 'You have been logged out securely.', 'info')
+        messages.info(request, 'You have been logged out securely.')
     return redirect('auth:login')

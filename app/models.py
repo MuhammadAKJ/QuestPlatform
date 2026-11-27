@@ -1,28 +1,37 @@
-from datetime import datetime
-
 from django.conf import settings
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
+from django.contrib.auth.models import PermissionsMixin
 from django.db import models
 from django.utils import timezone
 
 
 class UserManager(BaseUserManager):
     def create_user(self, username, password=None, **extra_fields):
-        user = self.model(username=username.strip().lower(), **extra_fields)
+        if not username:
+            raise ValueError('A username is required.')
+        username = self.model.normalize_username(username.strip()).lower()
+        user = self.model(username=username, **extra_fields)
         user.set_password(password)
         user.save(using=self._db)
         return user
 
     def create_superuser(self, username, password=None, **extra_fields):
+        if not extra_fields.get('referral_code'):
+            from app.helpers import generate_referral_code
+
+            extra_fields['referral_code'] = generate_referral_code(username)
+        extra_fields.setdefault('is_staff', True)
+        extra_fields.setdefault('is_superuser', True)
         extra_fields.setdefault('is_admin', True)
         extra_fields.setdefault('is_active', True)
+        if extra_fields['is_staff'] is not True:
+            raise ValueError('Superusers must have is_staff=True.')
+        if extra_fields['is_superuser'] is not True:
+            raise ValueError('Superusers must have is_superuser=True.')
         return self.create_user(username, password, **extra_fields)
 
 
-class User(AbstractBaseUser):
-    # AbstractBaseUser provides: password, last_login, is_active (via field),
-    # set_password(), check_password(), get_session_auth_hash(), etc.
-
+class User(AbstractBaseUser, PermissionsMixin):
     USERNAME_FIELD = 'username'
     REQUIRED_FIELDS = []
     objects = UserManager()
@@ -30,6 +39,7 @@ class User(AbstractBaseUser):
     username = models.CharField(max_length=64, unique=True, db_index=True)
     is_admin = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
+    is_staff = models.BooleanField(default=False)
     referral_code = models.CharField(max_length=24, unique=True, db_index=True)
     referred_by = models.ForeignKey(
         'self', null=True, blank=True, on_delete=models.SET_NULL, related_name='direct_referrals',
@@ -80,10 +90,12 @@ class AccessCode(models.Model):
     is_used = models.BooleanField(default=False, db_index=True)
     batch_id = models.CharField(max_length=32, null=True, blank=True, db_index=True)
     created_by = models.ForeignKey(
-        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='created_access_codes',
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name='created_access_codes',
     )
     used_by = models.ForeignKey(
-        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='used_access_codes',
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name='used_access_codes',
     )
     created_at = models.DateTimeField(default=timezone.now)
     used_at = models.DateTimeField(null=True, blank=True)
@@ -113,14 +125,15 @@ class Task(models.Model):
 
 class TaskSubmission(models.Model):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='submissions')
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='submissions')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='submissions')
     screenshot_path = models.CharField(max_length=255)
     notes = models.TextField(null=True, blank=True)
     status = models.CharField(max_length=32, default='pending', db_index=True)
     rejection_reason = models.CharField(max_length=255, null=True, blank=True)
     reward_paid = models.FloatField(default=0.0)
     reviewed_by = models.ForeignKey(
-        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='reviewed_submissions',
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name='reviewed_submissions',
     )
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
@@ -133,7 +146,7 @@ class TaskSubmission(models.Model):
 
 
 class Withdrawal(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='withdrawals')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='withdrawals')
     amount = models.FloatField()
     bank_name = models.CharField(max_length=128)
     account_number = models.CharField(max_length=64)
@@ -151,7 +164,7 @@ class Withdrawal(models.Model):
 
 
 class Transaction(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='transactions')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='transactions')
     amount = models.FloatField()
     tx_type = models.CharField(max_length=32, db_index=True)
     description = models.CharField(max_length=255)

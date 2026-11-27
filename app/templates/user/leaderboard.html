@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load quest_tags %}
 
 {% block title %}Leaderboard - QuestPlatform{% endblock %}
 
@@ -21,33 +22,33 @@
   <div class="card" style="width: 240px; text-align: center; padding: 1.5rem 1rem; border-color: rgba(255,255,255,0.25); background: linear-gradient(180deg, rgba(30,41,59,0.7) 0%, rgba(15,23,42,0.9) 100%); order: 1;">
     <div style="font-size: 2.5rem; margin-bottom: 0.25rem;">🥈</div>
     <div class="badge" style="background: rgba(255,255,255,0.15); color: #fff; margin-bottom: 0.5rem;">Rank #2</div>
-    <h3 style="font-size: 1.1rem; margin-bottom: 0.25rem;">@{{ top_referrers[1].username }}</h3>
+    <h3 style="font-size: 1.1rem; margin-bottom: 0.25rem;">@{{ top_referrers.1.username }}</h3>
     <div style="font-size: 1.25rem; font-weight: 800; color: #34d399; font-family: var(--font-display);">
-      {{ top_referrers[1].referral_earnings|currency }}
+      {{ top_referrers.1.referral_earnings|currency }}
     </div>
-    <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 0.25rem;">{{ top_referrers[1].tier1_count }} direct recruits</div>
+    <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 0.25rem;">{{ top_referrers.1.tier1_count }} direct recruits</div>
   </div>
 
   <!-- #1 Gold (Taller, Glowing) -->
   <div class="card" style="width: 260px; text-align: center; padding: 2rem 1.25rem; border-color: rgba(245,158,11,0.5); box-shadow: 0 0 25px rgba(245,158,11,0.25); background: linear-gradient(180deg, rgba(245,158,11,0.12) 0%, rgba(15,23,42,0.95) 100%); order: 2;">
     <div style="font-size: 3.5rem; margin-bottom: 0.25rem;">👑</div>
     <div class="badge badge-amber" style="font-size: 0.8rem; margin-bottom: 0.5rem;">Champion #1</div>
-    <h3 style="font-size: 1.25rem; margin-bottom: 0.25rem; color: #fbbf24;">@{{ top_referrers[0].username }}</h3>
+    <h3 style="font-size: 1.25rem; margin-bottom: 0.25rem; color: #fbbf24;">@{{ top_referrers.0.username }}</h3>
     <div style="font-size: 1.5rem; font-weight: 900; color: #34d399; font-family: var(--font-display);">
-      {{ top_referrers[0].referral_earnings|currency }}
+      {{ top_referrers.0.referral_earnings|currency }}
     </div>
-    <div style="font-size: 0.85rem; color: #fbbf24; font-weight: 600; margin-top: 0.25rem;">{{ top_referrers[0].tier1_count }} direct recruits</div>
+    <div style="font-size: 0.85rem; color: #fbbf24; font-weight: 600; margin-top: 0.25rem;">{{ top_referrers.0.tier1_count }} direct recruits</div>
   </div>
 
   <!-- #3 Bronze -->
   <div class="card" style="width: 240px; text-align: center; padding: 1.5rem 1rem; border-color: rgba(217,119,6,0.3); background: linear-gradient(180deg, rgba(30,41,59,0.7) 0%, rgba(15,23,42,0.9) 100%); order: 3;">
     <div style="font-size: 2.5rem; margin-bottom: 0.25rem;">🥉</div>
     <div class="badge badge-amber" style="background: rgba(217,119,6,0.2); color: #f59e0b; margin-bottom: 0.5rem;">Rank #3</div>
-    <h3 style="font-size: 1.1rem; margin-bottom: 0.25rem;">@{{ top_referrers[2].username }}</h3>
+    <h3 style="font-size: 1.1rem; margin-bottom: 0.25rem;">@{{ top_referrers.2.username }}</h3>
     <div style="font-size: 1.25rem; font-weight: 800; color: #34d399; font-family: var(--font-display);">
-      {{ top_referrers[2].referral_earnings|currency }}
+      {{ top_referrers.2.referral_earnings|currency }}
     </div>
-    <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 0.25rem;">{{ top_referrers[2].tier1_count }} direct recruits</div>
+    <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 0.25rem;">{{ top_referrers.2.tier1_count }} direct recruits</div>
   </div>
 
 </div>
@@ -78,14 +79,14 @@
             {% for u in top_referrers %}
             <tr>
               <td>
-                {% if loop.index == 1 %}
+                {% if forloop.counter == 1 %}
                   <span class="badge badge-amber">🥇 #1</span>
-                {% elif loop.index == 2 %}
+                {% elif forloop.counter == 2 %}
                   <span class="badge" style="background: rgba(255,255,255,0.15); color: #fff;">🥈 #2</span>
-                {% elif loop.index == 3 %}
+                {% elif forloop.counter == 3 %}
                   <span class="badge badge-indigo">🥉 #3</span>
                 {% else %}
-                  <span style="font-weight: 700; color: var(--text-muted);">#{{ loop.index }}</span>
+                  <span style="font-weight: 700; color: var(--text-muted);">#{{ forloop.counter }}</span>
                 {% endif %}
               </td>
               <td style="font-weight: 600; color: var(--text-primary);">
@@ -129,14 +130,14 @@
             {% for u in top_questers %}
             <tr>
               <td>
-                {% if loop.index == 1 %}
+                {% if forloop.counter == 1 %}
                   <span class="badge badge-amber">🥇 #1</span>
-                {% elif loop.index == 2 %}
+                {% elif forloop.counter == 2 %}
                   <span class="badge" style="background: rgba(255,255,255,0.15); color: #fff;">🥈 #2</span>
-                {% elif loop.index == 3 %}
+                {% elif forloop.counter == 3 %}
                   <span class="badge badge-indigo">🥉 #3</span>
                 {% else %}
-                  <span style="font-weight: 700; color: var(--text-muted);">#{{ loop.index }}</span>
+                  <span style="font-weight: 700; color: var(--text-muted);">#{{ forloop.counter }}</span>
                 {% endif %}
               </td>
               <td style="font-weight: 600; color: var(--text-primary);">

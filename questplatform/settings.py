@@ -39,17 +39,14 @@ TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         'DIRS': [BASE_DIR / 'app' / 'templates'],
-        'APP_DIRS': False,
+        'APP_DIRS': True,
         'OPTIONS': {
-            'loaders': [
-                'django.template.loaders.filesystem.Loader',
-                'django.template.loaders.app_directories.Loader',
-            ],
             'context_processors': [
                 'django.template.context_processors.debug',
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'django.template.context_processors.media',
                 'app.context_processors.platform_context',
             ],
         },
@@ -77,13 +74,13 @@ else:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': _database_name or BASE_DIR / 'instance' / 'quest_platform.db',
+            'NAME': _database_name or BASE_DIR / 'instance' / 'quest_platform_django.db',
             'OPTIONS': {'timeout': 20},
         }
     }
 
 AUTH_USER_MODEL = 'app.User'
-AUTHENTICATION_BACKENDS = ['app.auth_backend.UserBackend']
+AUTHENTICATION_BACKENDS = ['django.contrib.auth.backends.ModelBackend']
 LOGIN_URL = '/login'
 LOGIN_REDIRECT_URL = '/dashboard'
 LOGOUT_REDIRECT_URL = '/login'

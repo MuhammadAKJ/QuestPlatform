@@ -1,4 +1,5 @@
 {% extends 'admin/base_admin.html' %}
+{% load quest_tags %}
 
 {% block title %}Quests & Tasks Management - QuestPlatform Admin{% endblock %}
 
@@ -14,8 +15,8 @@
 <div class="card" style="margin-bottom: 2rem; border-color: rgba(99, 102, 241, 0.4);">
   <h3 class="card-title" style="margin-bottom: 1.25rem;">➕ Create New Quest / Task</h3>
 
-  <form method="POST" action="{{ url_for('admin.tasks') }}">
-    {{ csrf_input }}
+  <form method="POST" action="{% url 'admin:tasks' %}">
+    {% csrf_token %}
     <input type="hidden" name="action" value="create">
 
     <div class="grid grid-cols-3" style="gap: 1.25rem; margin-bottom: 1.25rem;">
@@ -94,7 +95,7 @@
               </a>
             </td>
             <td style="font-weight: 800; color: #34d399;">
-              {{ (t.reward_amount if t.reward_amount is not none else economy.task_reward)|currency }}
+              {{ t.reward_amount|default_if_none:economy.task_reward|currency }}
             </td>
             <td>
               {% if t.is_active %}
@@ -105,14 +106,14 @@
             </td>
             <td>
               <div style="display: flex; gap: 0.35rem;">
-                <form method="POST" action="{{ url_for('admin.toggle_task', task_id=t.id) }}">
-                  {{ csrf_input }}
+                <form method="POST" action="{% url 'admin:toggle_task' t.id %}">
+                  {% csrf_token %}
                   <button type="submit" class="btn btn-sm btn-secondary" title="Toggle Status">
                     {% if t.is_active %}⏸️ Pause{% else %}▶️ Activate{% endif %}
                   </button>
                 </form>
-                <form method="POST" action="{{ url_for('admin.delete_task', task_id=t.id) }}" onsubmit="return confirm('Delete this quest and all its submissions?');">
-                  {{ csrf_input }}
+                <form method="POST" action="{% url 'admin:delete_task' t.id %}" onsubmit="return confirm('Delete this quest and all its submissions?');">
+                  {% csrf_token %}
                   <button type="submit" class="btn btn-sm btn-danger" title="Delete Quest">
                     🗑️
                   </button>
