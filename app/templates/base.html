@@ -1,3 +1,4 @@
+{% load static quest_tags %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,7 +11,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚔️</text></svg>">
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
 
   {% if economy.google_ads_enabled and economy.google_ads_client_id %}
   <!-- Google AdSense -->
@@ -25,46 +26,46 @@
   <header class="navbar">
     <div class="app-container">
       <div class="nav-wrapper">
-        <a href="{{ url_for('main.dashboard') if current_user.is_authenticated else url_for('main.index') }}" class="brand-logo">
+        <a href="{% if user.is_authenticated %}{% url 'main:dashboard' %}{% else %}{% url 'main:index' %}{% endif %}" class="brand-logo">
           <div class="brand-icon">⚔️</div>
           <span>Quest<span class="gradient-text">Platform</span></span>
         </a>
 
         <nav>
           <ul class="nav-links">
-            {% if current_user.is_authenticated %}
-              <li><a href="{{ url_for('main.dashboard') }}" class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">📊 Dashboard</a></li>
-              <li><a href="{{ url_for('main.quests') }}" class="nav-link {% if 'quests' in request.endpoint %}active{% endif %}">🎯 Quests</a></li>
-              <li><a href="{{ url_for('main.referrals') }}" class="nav-link {% if request.endpoint == 'main.referrals' %}active{% endif %}">👥 Referrals</a></li>
-              <li><a href="{{ url_for('main.leaderboard') }}" class="nav-link {% if request.endpoint == 'main.leaderboard' %}active{% endif %}">🏆 Leaderboard</a></li>
-              <li><a href="{{ url_for('main.wallet') }}" class="nav-link {% if request.endpoint == 'main.wallet' %}active{% endif %}">💳 Wallet</a></li>
+            {% if user.is_authenticated %}
+              <li><a href="{% url 'main:dashboard' %}" class="nav-link {% block nav_dashboard %}{% endblock %}">📊 Dashboard</a></li>
+              <li><a href="{% url 'main:quests' %}" class="nav-link {% block nav_quests %}{% endblock %}">🎯 Quests</a></li>
+              <li><a href="{% url 'main:referrals' %}" class="nav-link {% block nav_referrals %}{% endblock %}">👥 Referrals</a></li>
+              <li><a href="{% url 'main:leaderboard' %}" class="nav-link {% block nav_leaderboard %}{% endblock %}">🏆 Leaderboard</a></li>
+              <li><a href="{% url 'main:wallet' %}" class="nav-link {% block nav_wallet %}{% endblock %}">💳 Wallet</a></li>
             {% else %}
-              <li><a href="{{ url_for('main.index') }}" class="nav-link">Home</a></li>
-              <li><a href="{{ url_for('main.rules') }}" class="nav-link">How it Works</a></li>
-              <li><a href="{{ url_for('main.leaderboard') }}" class="nav-link">Leaderboard</a></li>
+              <li><a href="{% url 'main:index' %}" class="nav-link">Home</a></li>
+              <li><a href="{% url 'main:rules' %}" class="nav-link">How it Works</a></li>
+              <li><a href="{% url 'main:leaderboard' %}" class="nav-link">Leaderboard</a></li>
             {% endif %}
           </ul>
         </nav>
 
         <div class="nav-actions">
-          {% if current_user.is_authenticated %}
-            {% if current_user.is_admin %}
-              <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-outline-primary" style="border-color: #a855f7; color: #c084fc;">
+          {% if user.is_authenticated %}
+            {% if user.is_admin %}
+              <a href="{% url 'admin:dashboard' %}" class="btn btn-sm btn-outline-primary" style="border-color: #a855f7; color: #c084fc;">
                 🛡️ Admin
               </a>
             {% endif %}
 
             <div class="user-pill">
-              <div class="user-avatar-sm">{{ current_user.username[:1].upper() }}</div>
-              <span class="user-pill-name">@{{ current_user.username }}</span>
-              <span class="user-pill-balance">{{ current_user.wallet_balance|currency }}</span>
+              <div class="user-avatar-sm">{{ user.username|slice:":1"|upper }}</div>
+              <span class="user-pill-name">@{{ user.username }}</span>
+              <span class="user-pill-balance">{{ user.wallet_balance|currency }}</span>
             </div>
 
-            <a href="{{ url_for('main.profile') }}" class="btn btn-sm btn-secondary" title="Account Settings">⚙️</a>
-            <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-secondary" title="Logout">🚪</a>
+            <a href="{% url 'main:profile' %}" class="btn btn-sm btn-secondary" title="Account Settings">⚙️</a>
+            <a href="{% url 'auth:logout' %}" class="btn btn-sm btn-secondary" title="Logout">🚪</a>
           {% else %}
-            <a href="{{ url_for('auth.login') }}" class="btn btn-sm btn-secondary">Log In</a>
-            <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-primary">Join Now</a>
+            <a href="{% url 'auth:login' %}" class="btn btn-sm btn-secondary">Log In</a>
+            <a href="{% url 'auth:register' %}" class="btn btn-sm btn-primary">Join Now</a>
           {% endif %}
         </div>
       </div>
@@ -75,19 +76,17 @@
   <main class="main-content">
     <div class="app-container">
       
-      <!-- Flash Alert Messages -->
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-          <div class="alert-container">
-            {% for category, message in messages %}
-              <div class="alert alert-{{ category if category != 'error' else 'danger' }}">
-                <span>{{ message }}</span>
-                <button class="alert-close" aria-label="Close">&times;</button>
-              </div>
-            {% endfor %}
-          </div>
-        {% endif %}
-      {% endwith %}
+      <!-- Django Messages (Flash Alerts) -->
+      {% if messages %}
+        <div class="alert-container">
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags|cut:'messages' }}">
+              <span>{{ message }}</span>
+              <button class="alert-close" aria-label="Close">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
 
       <!-- Page Block Content -->
       {% block content %}{% endblock %}
@@ -110,10 +109,10 @@
         <div class="footer-col">
           <h5>Platform</h5>
           <ul>
-            <li><a href="{{ url_for('main.quests') if current_user.is_authenticated else url_for('auth.register') }}">Browse Quests</a></li>
-            <li><a href="{{ url_for('main.referrals') if current_user.is_authenticated else url_for('auth.register') }}">2-Tier Referral Hub</a></li>
-            <li><a href="{{ url_for('main.leaderboard') }}">Leaderboard</a></li>
-            <li><a href="{{ url_for('main.rules') }}">Platform Rules & FAQ</a></li>
+            <li><a href="{% if user.is_authenticated %}{% url 'main:quests' %}{% else %}{% url 'auth:register' %}{% endif %}">Browse Quests</a></li>
+            <li><a href="{% if user.is_authenticated %}{% url 'main:referrals' %}{% else %}{% url 'auth:register' %}{% endif %}">2-Tier Referral Hub</a></li>
+            <li><a href="{% url 'main:leaderboard' %}">Leaderboard</a></li>
+            <li><a href="{% url 'main:rules' %}">Platform Rules & FAQ</a></li>
           </ul>
         </div>
 
@@ -141,13 +140,13 @@
 
       <div class="footer-bottom">
         <span>&copy; {{ now_year }} {{ economy.site_name }}. All rights reserved.</span>
-        <span>Secure Payouts • SSL Encrypted • Verified Tasks</span>
+        <span>Secure Payouts &bull; SSL Encrypted &bull; Verified Tasks</span>
       </div>
     </div>
   </footer>
 
   <!-- Core JavaScript -->
-  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{% static 'js/main.js' %}"></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>

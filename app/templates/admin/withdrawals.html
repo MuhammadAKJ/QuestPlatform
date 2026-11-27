@@ -90,6 +90,7 @@
                 <div style="display: flex; gap: 0.35rem;">
                   <!-- Mark Paid Form -->
                   <form method="POST" action="{{ url_for('admin.pay_withdrawal', withdrawal_id=w.id) }}" onsubmit="return confirm('Confirm marking payout #W-{{ w.id }} as PAID?');">
+                    {{ csrf_input }}
                     <button type="submit" class="btn btn-sm btn-emerald" title="Mark as Paid">
                       ✓ Mark Paid
                     </button>
@@ -97,6 +98,7 @@
 
                   <!-- Reject Form -->
                   <form method="POST" action="{{ url_for('admin.reject_withdrawal', withdrawal_id=w.id) }}" onsubmit="return confirm('Reject and refund {{ w.amount|currency }} back to @{{ w.user.username }}\'s wallet?');">
+                    {{ csrf_input }}
                     <input type="hidden" name="reason" value="Invalid account details or failed transfer">
                     <button type="submit" class="btn btn-sm btn-danger" title="Reject & Refund">
                       ✕ Reject & Refund

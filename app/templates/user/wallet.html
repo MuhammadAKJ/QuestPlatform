@@ -148,6 +148,7 @@
       {% else %}
         <!-- Active Withdrawal Submission Form -->
         <form method="POST" action="{{ url_for('main.wallet') }}">
+          {{ csrf_input }}
           <div class="form-group">
             <label class="form-label" for="amount">Withdrawal Amount</label>
             <div class="input-group">

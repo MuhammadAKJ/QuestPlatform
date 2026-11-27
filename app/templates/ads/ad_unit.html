@@ -1,3 +1,4 @@
+{% load quest_tags %}
 {% if economy.google_ads_enabled and economy.google_ads_client_id %}
 <div class="ad-slot-container">
   <span class="ad-label">Advertisement</span>
@@ -5,7 +6,7 @@
   <ins class="adsbygoogle"
        style="display:block"
        data-ad-client="{{ economy.google_ads_client_id }}"
-       data-ad-slot="{{ ad_slot_id|default('auto') }}"
+       data-ad-slot="{{ ad_slot_id|default:'auto' }}"
        data-ad-format="auto"
        data-full-width-responsive="true"></ins>
   <script>
@@ -26,9 +27,11 @@
         <div style="font-size: 0.8rem; color: #94a3b8;">Earn {{ economy.tier1_reward|currency }} on Tier-1 + {{ economy.tier2_reward|currency }} on Tier-2 recruits.</div>
       </div>
     </div>
-    <a href="{{ url_for('main.referrals') if current_user.is_authenticated else url_for('auth.register') }}" class="btn btn-sm btn-outline-primary">
-      Boost Earnings &rarr;
-    </a>
+    {% if user.is_authenticated %}
+      <a href="{% url 'main:referrals' %}" class="btn btn-sm btn-outline-primary">Boost Earnings &rarr;</a>
+    {% else %}
+      <a href="{% url 'auth:register' %}" class="btn btn-sm btn-outline-primary">Boost Earnings &rarr;</a>
+    {% endif %}
   </div>
 </div>
 {% endif %}

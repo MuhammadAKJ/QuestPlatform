@@ -23,6 +23,7 @@
   <h3 class="card-title" style="margin-bottom: 1rem;">⚡ Batch Generate Access Codes</h3>
   
   <form method="POST" action="{{ url_for('admin.codes') }}">
+    {{ csrf_input }}
     <input type="hidden" name="action" value="generate">
 
     <div class="grid grid-cols-3" style="gap: 1.25rem; align-items: flex-end;">

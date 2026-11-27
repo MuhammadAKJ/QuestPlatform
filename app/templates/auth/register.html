@@ -12,6 +12,7 @@
     </div>
 
     <form method="POST" action="{{ url_for('auth.register') }}">
+      {{ csrf_input }}
       <div class="form-group">
         <label class="form-label" for="username">Choose Username</label>
         <input type="text" id="username" name="username" class="form-control" placeholder="Letters & numbers only" required autofocus>

@@ -1,213 +1,195 @@
-from datetime import datetime, timezone
-from werkzeug.security import generate_password_hash, check_password_hash
-from flask_login import UserMixin
-from flask_sqlalchemy import SQLAlchemy
+from datetime import datetime
 
-db = SQLAlchemy()
+from django.conf import settings
+from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
+from django.db import models
+from django.utils import timezone
 
-class User(UserMixin, db.Model):
-    __tablename__ = 'users'
 
-    id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(64), unique=True, nullable=False, index=True)
-    password_hash = db.Column(db.String(255), nullable=False)
-    is_admin = db.Column(db.Boolean, default=False)
-    is_active = db.Column(db.Boolean, default=True)
-    
-    # Referral system
-    referral_code = db.Column(db.String(24), unique=True, nullable=False, index=True)
-    referred_by_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
-    
-    # Financial state
-    wallet_balance = db.Column(db.Float, default=0.0)       # Available to withdraw
-    referral_earnings = db.Column(db.Float, default=0.0)    # Lifetime referral commissions earned
-    total_earned = db.Column(db.Float, default=0.0)         # Lifetime all earnings (referral + tasks)
-    tasks_completed_count = db.Column(db.Integer, default=0)
-    
-    # Payout details
-    bank_name = db.Column(db.String(128), nullable=True)
-    account_number = db.Column(db.String(64), nullable=True)
-    account_name = db.Column(db.String(128), nullable=True)
-    
-    # Timestamps
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+class UserManager(BaseUserManager):
+    def create_user(self, username, password=None, **extra_fields):
+        user = self.model(username=username.strip().lower(), **extra_fields)
+        user.set_password(password)
+        user.save(using=self._db)
+        return user
 
-    # Self-referencing referral relationship (Tier 1 direct downline)
-    direct_referrals = db.relationship(
-        'User',
-        backref=db.backref('sponsor', remote_side=[id]),
-        foreign_keys=[referred_by_id],
-        lazy='dynamic'
+    def create_superuser(self, username, password=None, **extra_fields):
+        extra_fields.setdefault('is_admin', True)
+        extra_fields.setdefault('is_active', True)
+        return self.create_user(username, password, **extra_fields)
+
+
+class User(AbstractBaseUser):
+    # AbstractBaseUser provides: password, last_login, is_active (via field),
+    # set_password(), check_password(), get_session_auth_hash(), etc.
+
+    USERNAME_FIELD = 'username'
+    REQUIRED_FIELDS = []
+    objects = UserManager()
+
+    username = models.CharField(max_length=64, unique=True, db_index=True)
+    is_admin = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    referral_code = models.CharField(max_length=24, unique=True, db_index=True)
+    referred_by = models.ForeignKey(
+        'self', null=True, blank=True, on_delete=models.SET_NULL, related_name='direct_referrals',
     )
-    
-    # Other relationships
-    submissions = db.relationship('TaskSubmission', backref='user', foreign_keys='TaskSubmission.user_id', lazy='dynamic')
-    withdrawals = db.relationship('Withdrawal', backref='user', foreign_keys='Withdrawal.user_id', lazy='dynamic')
-    transactions = db.relationship('Transaction', backref='user', foreign_keys='Transaction.user_id', lazy='dynamic', order_by='Transaction.created_at.desc()')
+    wallet_balance = models.FloatField(default=0.0)
+    referral_earnings = models.FloatField(default=0.0)
+    total_earned = models.FloatField(default=0.0)
+    tasks_completed_count = models.IntegerField(default=0)
+    bank_name = models.CharField(max_length=128, null=True, blank=True)
+    account_number = models.CharField(max_length=64, null=True, blank=True)
+    account_name = models.CharField(max_length=128, null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(default=timezone.now)
 
-    def set_password(self, password: str):
-        self.password_hash = generate_password_hash(password)
+    class Meta:
+        db_table = 'users'
 
-    def check_password(self, password: str) -> bool:
-        return check_password_hash(self.password_hash, password)
+    def get_username(self):
+        return self.username
 
     @property
-    def tier1_count(self) -> int:
-        """Returns direct referral count."""
+    def tier1_count(self):
         return self.direct_referrals.count()
 
     @property
-    def tier2_count(self) -> int:
-        """Returns second-tier referral count (referrals of direct referrals)."""
-        direct_ids = [u.id for u in self.direct_referrals.all()]
-        if not direct_ids:
-            return 0
-        return User.query.filter(User.referred_by_id.in_(direct_ids)).count()
+    def tier2_count(self):
+        return User.objects.filter(referred_by__in=self.direct_referrals.values('pk')).count()
 
     @property
-    def has_payout_details(self) -> bool:
+    def has_payout_details(self):
         return bool(self.bank_name and self.account_number and self.account_name)
 
-    def is_withdrawal_qualified(self, base_x_price: float) -> bool:
-        """User qualifies for withdrawal once they have accumulated at least 2X from referrals."""
-        threshold = 2.0 * base_x_price
-        return self.referral_earnings >= threshold
+    def is_withdrawal_qualified(self, base_x_price):
+        return self.referral_earnings >= 2.0 * base_x_price
 
-    def withdrawal_progress_percentage(self, base_x_price: float) -> float:
-        """Progress percentage towards the 2X referral milestone."""
+    def withdrawal_progress_percentage(self, base_x_price):
         threshold = 2.0 * base_x_price
         if threshold <= 0:
             return 100.0
-        pct = (self.referral_earnings / threshold) * 100.0
-        return min(100.0, max(0.0, round(pct, 1)))
+        return min(100.0, max(0.0, round(self.referral_earnings / threshold * 100.0, 1)))
 
-    def __repr__(self):
-        return f'<User {self.username}>'
-
-
-class AccessCode(db.Model):
-    __tablename__ = 'access_codes'
-
-    id = db.Column(db.Integer, primary_key=True)
-    code = db.Column(db.String(32), unique=True, nullable=False, index=True)
-    is_used = db.Column(db.Boolean, default=False, index=True)
-    batch_id = db.Column(db.String(32), nullable=True, index=True)
-    
-    created_by_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
-    used_by_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
-    
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
-    used_at = db.Column(db.DateTime, nullable=True)
-
-    created_by = db.relationship('User', foreign_keys=[created_by_id])
-    used_by = db.relationship('User', foreign_keys=[used_by_id])
-
-    def __repr__(self):
-        return f'<AccessCode {self.code} used={self.is_used}>'
+    def __str__(self):
+        return f'@{self.username}'
 
 
-class Task(db.Model):
-    __tablename__ = 'tasks'
+class AccessCode(models.Model):
+    code = models.CharField(max_length=32, unique=True, db_index=True)
+    is_used = models.BooleanField(default=False, db_index=True)
+    batch_id = models.CharField(max_length=32, null=True, blank=True, db_index=True)
+    created_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='created_access_codes',
+    )
+    used_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='used_access_codes',
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+    used_at = models.DateTimeField(null=True, blank=True)
 
-    id = db.Column(db.Integer, primary_key=True)
-    title = db.Column(db.String(255), nullable=False)
-    category = db.Column(db.String(64), default='Social')
-    url = db.Column(db.String(512), nullable=False)
-    instructions = db.Column(db.Text, nullable=False)
-    reward_amount = db.Column(db.Float, nullable=True)  # If None, dynamically calculated as X/40
-    is_active = db.Column(db.Boolean, default=True, index=True)
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    class Meta:
+        db_table = 'access_codes'
 
-    submissions = db.relationship('TaskSubmission', backref='task', cascade='all, delete-orphan', lazy='dynamic')
-
-    def __repr__(self):
-        return f'<Task {self.title}>'
-
-
-class TaskSubmission(db.Model):
-    __tablename__ = 'task_submissions'
-
-    id = db.Column(db.Integer, primary_key=True)
-    task_id = db.Column(db.Integer, db.ForeignKey('tasks.id'), nullable=False)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-    screenshot_path = db.Column(db.String(255), nullable=False)
-    notes = db.Column(db.Text, nullable=True)
-    
-    status = db.Column(db.String(32), default='pending', index=True)  # 'pending', 'approved', 'rejected'
-    rejection_reason = db.Column(db.String(255), nullable=True)
-    reward_paid = db.Column(db.Float, default=0.0)
-    
-    reviewed_by_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), index=True)
-    reviewed_at = db.Column(db.DateTime, nullable=True)
-
-    reviewer = db.relationship('User', foreign_keys=[reviewed_by_id])
-
-    def __repr__(self):
-        return f'<TaskSubmission #{self.id} task={self.task_id} user={self.user_id} status={self.status}>'
+    def __str__(self):
+        return f'{self.code} (used={self.is_used})'
 
 
-class Withdrawal(db.Model):
-    __tablename__ = 'withdrawals'
+class Task(models.Model):
+    title = models.CharField(max_length=255)
+    category = models.CharField(max_length=64, default='Social')
+    url = models.CharField(max_length=512)
+    instructions = models.TextField()
+    reward_amount = models.FloatField(null=True, blank=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(default=timezone.now)
 
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
-    
-    bank_name = db.Column(db.String(128), nullable=False)
-    account_number = db.Column(db.String(64), nullable=False)
-    account_name = db.Column(db.String(128), nullable=False)
-    
-    status = db.Column(db.String(32), default='pending', index=True)  # 'pending', 'paid', 'rejected'
-    admin_notes = db.Column(db.Text, nullable=True)
-    
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), index=True)
-    processed_at = db.Column(db.DateTime, nullable=True)
+    class Meta:
+        db_table = 'tasks'
 
-    def __repr__(self):
-        return f'<Withdrawal #{self.id} user={self.user_id} amount={self.amount} status={self.status}>'
+    def __str__(self):
+        return self.title
 
 
-class Transaction(db.Model):
-    __tablename__ = 'transactions'
+class TaskSubmission(models.Model):
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='submissions')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='submissions')
+    screenshot_path = models.CharField(max_length=255)
+    notes = models.TextField(null=True, blank=True)
+    status = models.CharField(max_length=32, default='pending', db_index=True)
+    rejection_reason = models.CharField(max_length=255, null=True, blank=True)
+    reward_paid = models.FloatField(default=0.0)
+    reviewed_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='reviewed_submissions',
+    )
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
 
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
-    tx_type = db.Column(db.String(32), nullable=False, index=True)  
-    # Types: 'tier1_referral', 'tier2_referral', 'task_reward', 'withdrawal', 'refund', 'admin_adjustment'
-    description = db.Column(db.String(255), nullable=False)
-    reference_id = db.Column(db.String(64), nullable=True)
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+    class Meta:
+        db_table = 'task_submissions'
 
-    def __repr__(self):
-        return f'<Transaction #{self.id} user={self.user_id} amount={self.amount} type={self.tx_type}>'
+    def __str__(self):
+        return f'Submission #{self.pk} task={self.task_id} user={self.user_id} status={self.status}'
 
 
-class SystemSetting(db.Model):
-    __tablename__ = 'system_settings'
+class Withdrawal(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='withdrawals')
+    amount = models.FloatField()
+    bank_name = models.CharField(max_length=128)
+    account_number = models.CharField(max_length=64)
+    account_name = models.CharField(max_length=128)
+    status = models.CharField(max_length=32, default='pending', db_index=True)
+    admin_notes = models.TextField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
 
-    key = db.Column(db.String(64), primary_key=True)
-    value = db.Column(db.Text, nullable=False)
-    description = db.Column(db.String(255), nullable=True)
+    class Meta:
+        db_table = 'withdrawals'
+
+    def __str__(self):
+        return f'Withdrawal #{self.pk} user={self.user_id} amount={self.amount} status={self.status}'
+
+
+class Transaction(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='transactions')
+    amount = models.FloatField()
+    tx_type = models.CharField(max_length=32, db_index=True)
+    description = models.CharField(max_length=255)
+    reference_id = models.CharField(max_length=64, null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        db_table = 'transactions'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'Transaction #{self.pk} user={self.user_id} amount={self.amount} type={self.tx_type}'
+
+
+class SystemSetting(models.Model):
+    key = models.CharField(max_length=64, primary_key=True)
+    value = models.TextField()
+    description = models.CharField(max_length=255, null=True, blank=True)
+
+    class Meta:
+        db_table = 'system_settings'
 
     @classmethod
-    def get(cls, key: str, default: str = '') -> str:
-        setting = db.session.get(cls, key)
+    def get(cls, key, default=''):
+        setting = cls.objects.filter(pk=key).first()
         return setting.value if setting else default
 
     @classmethod
-    def set(cls, key: str, value: str, description: str = None):
-        setting = db.session.get(cls, key)
-        if not setting:
-            setting = cls(key=key, value=str(value), description=description)
-            db.session.add(setting)
-        else:
+    def set(cls, key, value, description=None):
+        setting, created = cls.objects.get_or_create(
+            key=key,
+            defaults={'value': str(value), 'description': description},
+        )
+        if not created:
             setting.value = str(value)
             if description:
                 setting.description = description
-        db.session.commit()
+            setting.save(update_fields=['value', 'description'])
 
-    def __repr__(self):
-        return f'<SystemSetting {self.key}={self.value}>'
+    def __str__(self):
+        return f'{self.key}={self.value}'

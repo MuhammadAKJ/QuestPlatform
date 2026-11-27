@@ -12,6 +12,7 @@
     </div>
 
     <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
+      {{ csrf_input }}
       <div class="form-group">
         <label class="form-label" for="username">Username</label>
         <input type="text" id="username" name="username" class="form-control" placeholder="e.g. shadow_quester" required autofocus>

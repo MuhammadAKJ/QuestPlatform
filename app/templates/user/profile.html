@@ -23,6 +23,7 @@
       </div>
 
       <form method="POST" action="{{ url_for('main.profile') }}">
+        {{ csrf_input }}
         <input type="hidden" name="action" value="update_bank">
 
         <div class="form-group">
@@ -53,6 +54,7 @@
       </div>
 
       <form method="POST" action="{{ url_for('main.profile') }}">
+        {{ csrf_input }}
         <input type="hidden" name="action" value="change_password">
 
         <div class="form-group">

@@ -1,21 +1,13 @@
 [project]
 name = "questplatform"
 version = "0.1.0"
-description = "QuestPlatform – referral-based task rewards platform on Cloudflare Workers"
+description = "QuestPlatform – referral-based task rewards platform for Django and Gunicorn"
 requires-python = ">=3.12"
 dependencies = [
-    "flask>=3.0.0",
-    "flask-sqlalchemy>=3.1.0",
-    "flask-login>=0.6.3",
-    "werkzeug>=3.0.0",
+    "Django>=5.2,<6.0",
+    "Jinja2>=3.1.0",
+    "gunicorn>=23.0.0",
+    "psycopg[binary]>=3.2.0",
     "pillow>=10.0.0",
     "python-dotenv>=1.0.0",
-    "sqlalchemy",
-    "sqlalchemy-cloudflare-d1",
 ]
-
-[project.optional-dependencies]
-turso = ["sqlalchemy-libsql>=0.1.0"]
-
-[dependency-groups]
-dev = ["workers-py<=1.14.0", "workers-runtime-sdk"]
